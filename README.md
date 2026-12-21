@@ -110,10 +110,22 @@ stand-in server (chat, stream, health, error status).
 
 ## Publish
 
+Either from a machine logged in to npm:
+
 ```bash
 npm login
 npm publish
 ```
+
+or by tagging a commit, which runs `.github/workflows/publish.yml` (tests, pack check,
+then `npm publish`):
+
+```bash
+git tag v1.1.3 && git push origin v1.1.3
+```
+
+The workflow needs an `NPM_TOKEN` repository secret (an npm automation token). It refuses
+to publish when the tag does not match `package.json`'s version.
 
 `publishConfig.access` is `public`; the package publishes only `src`, `examples`, this
 README and the licence.
