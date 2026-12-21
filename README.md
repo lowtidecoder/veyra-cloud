@@ -58,7 +58,8 @@ DISCORD_TOKEN=... DISCORD_CLIENT_ID=... VEYRA_API_KEY=... node examples/discord-
 - `health()` → `{ ok, model, openai, rate }`.
 
 Errors throw `VeyraError` with `.status` and `.body`. `TASKS` and `STYLES` are exported
-so a bot can build its own mode picker.
+so a bot can build its own mode picker. TypeScript declarations ship with the package
+(`src/index.d.ts`).
 
 ## HTTP endpoints
 
