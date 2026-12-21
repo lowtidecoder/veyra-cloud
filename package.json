@@ -1,0 +1,46 @@
+{
+  "name": "veyra-api",
+  "version": "1.1.0",
+  "description": "OpenAI-compatible Veyra chat API with code modes, plus a client for bots",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./src/client.js",
+    "./server": "./src/server.js"
+  },
+  "files": [
+    "src",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/api.test.mjs test/client.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "veyra",
+    "ai",
+    "openai",
+    "chatbot",
+    "discord",
+    "discord.js",
+    "code"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lowtidecoder/veyra-cloud.git"
+  },
+  "homepage": "https://github.com/lowtidecoder/veyra-cloud#readme",
+  "bugs": {
+    "url": "https://github.com/lowtidecoder/veyra-cloud/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
