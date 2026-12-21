@@ -21,7 +21,7 @@
   ],
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test test/api.test.mjs test/client.test.mjs test/stream-abort.test.mjs test/quota-message.test.mjs test/body-limit.test.mjs test/stream-error.test.mjs"
+    "test": "node --test test/api.test.mjs test/client.test.mjs test/stream-abort.test.mjs test/quota-message.test.mjs test/body-limit.test.mjs test/stream-error.test.mjs test/listen.test.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

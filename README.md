@@ -20,10 +20,11 @@ OPENAI_API_KEY=sk-... npm start
 | `OPENAI_API_KEY` | — | Required. The server's OpenAI key. |
 | `OPENAI_MODEL` | `gpt-5.4-mini` | Model used when a request doesn't name one. |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Point at any OpenAI-compatible endpoint. |
-| `VEYRA_API_KEYS` | unset | Comma-separated bearer keys. Unset means the API is open. |
+| `VEYRA_API_KEYS` | unset | Comma-separated bearer keys. Unset allows unauthenticated requests only on loopback. |
 | `VEYRA_RATE_MAX` | `30` | Requests allowed per key per window. |
 | `VEYRA_RATE_WINDOW_MS` | `60000` | Window length for the rate limit. |
 | `VEYRA_BODY_LIMIT` | `524288` | Largest request body accepted, in bytes (413 above it). |
+| `VEYRA_HOST` | `127.0.0.1` | Listening address. A non-loopback bind requires bearer keys. |
 | `PORT` | `3000` | Listen port. |
 
 ## Use it from a bot
