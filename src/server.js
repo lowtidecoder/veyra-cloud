@@ -189,6 +189,20 @@ async function streamReply(res, upstream, model) {
         } catch {
           continue;
         }
+        // An error event mid-stream: close the reply honestly instead of pretending
+        // it finished normally.
+        if (parsed.error) {
+          send({
+            id,
+            object: 'chat.completion.chunk',
+            created,
+            model,
+            choices: [{ index: 0, delta: {}, finish_reason: 'error' }],
+          });
+          res.write('data: [DONE]\n\n');
+          res.end();
+          return;
+        }
         const delta = parsed.choices?.[0]?.delta || {};
         if (delta.content === undefined && delta.role === undefined) continue;
         send({
