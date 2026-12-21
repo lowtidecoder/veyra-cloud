@@ -27,6 +27,11 @@ OPENAI_API_KEY=sk-... npm start
 | `VEYRA_HOST` | `127.0.0.1` | Listening address. A non-loopback bind requires bearer keys. |
 | `PORT` | `3000` | Listen port. |
 
+Use a separate provider key and set spending limits before deployment. Keep the server
+on loopback behind an authenticated HTTPS reverse proxy unless your host requires a
+non-loopback bind. Never expose a plain HTTP port directly to the internet or send
+private Discord conversations by default.
+
 ## Use it from a bot
 
 ```bash
