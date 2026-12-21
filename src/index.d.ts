@@ -57,4 +57,4 @@ export declare const TASKS: string[];
 export declare const STYLES: string[];
 
 /** Start a Veyra API server. Returns the node:http server. */
-export declare function startServer(port?: number): import('node:http').Server;
+export declare function startServer(port?: number, host?: string): import('node:http').Server;
