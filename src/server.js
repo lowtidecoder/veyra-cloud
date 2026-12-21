@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.VEYRA_HOST?.trim() || '127.0.0.1';
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 const OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-5.4-mini';
@@ -320,14 +321,21 @@ const handler = async (req, res) => {
   }
 };
 
-export function startServer(port = PORT) {
+export function startServer(port = PORT, host = HOST) {
+  // An open API is a local-only API: binding anywhere but loopback would expose the
+  // server's OpenAI key to the network, so require bearer keys first.
+  if (!['127.0.0.1', '::1', 'localhost'].includes(host) && !API_KEYS.length) {
+    throw new Error('Configure VEYRA_API_KEYS before listening on a non-loopback address.');
+  }
   const server = createServer(handler);
-  server.listen(port, () => {
-    console.log(`Veyra API listening on http://localhost:${port}`);
+  server.listen(port, host, () => {
+    const { address, port: actualPort } = server.address();
+    const origin = `http://${address.includes(':') ? '[' + address + ']' : address}:${actualPort}`;
+    console.log(`Veyra API listening on ${origin}`);
     console.log(`OpenAI key: ${OPENAI_API_KEY ? 'configured' : 'missing'}`);
-    console.log(`Auth: ${API_KEYS.length ? API_KEYS.length + ' key(s) configured' : 'open (no VEYRA_API_KEYS set)'}`);
+    console.log(`Auth: ${API_KEYS.length ? API_KEYS.length + ' key(s) configured' : 'local only (no VEYRA_API_KEYS set)'}`);
     console.log(`Rate limit: ${RATE_MAX} requests per ${RATE_WINDOW_MS} ms`);
-    console.log(`POST http://localhost:${port}/v1/chat/completions`);
+    console.log(`POST ${origin}/v1/chat/completions`);
   });
   return server;
 }
