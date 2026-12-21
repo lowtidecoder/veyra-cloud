@@ -23,6 +23,7 @@ OPENAI_API_KEY=sk-... npm start
 | `VEYRA_API_KEYS` | unset | Comma-separated bearer keys. Unset means the API is open. |
 | `VEYRA_RATE_MAX` | `30` | Requests allowed per key per window. |
 | `VEYRA_RATE_WINDOW_MS` | `60000` | Window length for the rate limit. |
+| `VEYRA_BODY_LIMIT` | `524288` | Largest request body accepted, in bytes (413 above it). |
 | `PORT` | `3000` | Listen port. |
 
 ## Use it from a bot

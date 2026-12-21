@@ -120,11 +120,29 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+// A conversation is capped so one request cannot grow without bound.
+const BODY_LIMIT = Number(process.env.VEYRA_BODY_LIMIT || 512 * 1024);
+
+class BodyTooLarge extends Error {}
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on('data', (c) => chunks.push(c));
-    req.on('end', () => resolve(Buffer.concat(chunks).toString()));
+    let size = 0;
+    let stopped = false;
+    req.on('data', (c) => {
+      if (stopped) return;
+      size += c.length;
+      if (size > BODY_LIMIT) {
+        stopped = true;
+        reject(new BodyTooLarge());
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!stopped) resolve(Buffer.concat(chunks).toString());
+    });
     req.on('error', reject);
   });
 }
@@ -210,7 +228,9 @@ const handler = async (req, res) => {
   let input;
   try {
     input = JSON.parse(await readBody(req));
-  } catch {
+  } catch (e) {
+    if (e instanceof BodyTooLarge)
+      return json(res, 413, { error: { message: 'Request body is too large.' } });
     return json(res, 400, { error: { message: 'Invalid JSON body.' } });
   }
   if (!Array.isArray(input.messages) || !input.messages.length) {
