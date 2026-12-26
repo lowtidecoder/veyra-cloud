@@ -87,7 +87,9 @@ function authorized(req) {
 // The identity a rate limit is charged to: the API key when there is one, else the
 // client address. Two keys from the same machine get separate budgets.
 function clientId(req) {
-  return bearer(req) || req.socket.remoteAddress || 'unknown';
+  // In open mode a caller-supplied bearer header is not an authenticated identity.
+  // Account by address instead, so arbitrary headers cannot reset the budget.
+  return (API_KEYS.length ? bearer(req) : req.socket.remoteAddress) || 'unknown';
 }
 
 // Fixed-window counters, kept in memory. A single process only, which is what this
@@ -221,6 +223,34 @@ async function streamReply(res, upstream, model) {
   }
 }
 
+function record(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validateInput(input) {
+  if (!record(input)) return 'Request body must be a JSON object.';
+  if (!Array.isArray(input.messages) || !input.messages.length)
+    return 'messages must be a non-empty array.';
+  if (!input.messages.every((message) =>
+    record(message) && ['system', 'user', 'assistant'].includes(message.role) &&
+    typeof message.content === 'string'
+  )) return 'Each message must have a supported role and string content.';
+  if (input.focus !== undefined && (
+    !record(input.focus) || typeof input.focus.task !== 'string' ||
+    !Object.hasOwn(TASKS, input.focus.task) || !LANGUAGES.includes(input.focus.language)
+  )) return 'Unknown focus task or language.';
+  if (input.style !== undefined && (
+    typeof input.style !== 'string' || !Object.hasOwn(STYLES, input.style)
+  )) return 'Unknown style.';
+  if (input.stream !== undefined && typeof input.stream !== 'boolean')
+    return 'stream must be a boolean.';
+  if (input.model !== undefined && (typeof input.model !== 'string' || !input.model.trim()))
+    return 'model must be a non-empty string.';
+  if (input.max_tokens !== undefined && (!Number.isSafeInteger(input.max_tokens) || input.max_tokens < 1))
+    return 'max_tokens must be a positive integer.';
+  return null;
+}
+
 const handler = async (req, res) => {
   if (req.method === 'GET' && req.url === '/health') {
     return json(res, 200, {
@@ -248,15 +278,8 @@ const handler = async (req, res) => {
       return json(res, 413, { error: { message: 'Request body is too large.' } });
     return json(res, 400, { error: { message: 'Invalid JSON body.' } });
   }
-  if (!Array.isArray(input.messages) || !input.messages.length) {
-    return json(res, 400, { error: { message: 'messages must be a non-empty array.' } });
-  }
-  if (input.focus && (!TASKS[input.focus.task] || !LANGUAGES.includes(input.focus.language))) {
-    return json(res, 400, { error: { message: 'Unknown focus task or language.' } });
-  }
-  if (input.style && !STYLES[input.style]) {
-    return json(res, 400, { error: { message: 'Unknown style.' } });
-  }
+  const invalid = validateInput(input);
+  if (invalid) return json(res, 400, { error: { message: invalid } });
 
   // Only well-formed requests are charged, so a client fixing a bad payload does not
   // burn its budget.
