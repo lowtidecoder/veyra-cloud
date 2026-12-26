@@ -317,6 +317,8 @@ const handler = async (req, res) => {
       // A 429 from OpenAI means either a busy model or an exhausted balance; say
       // which so the operator does not wait out a quota they cannot refill.
       const outOfQuota = /insufficient_quota|credit_balance_exhausted|exceeded your current quota/i.test(detail);
+      // Upstream diagnostics may contain private credentials or account data.
+      // Keep the public response limited to our own safe messages.
       return json(res, upstream.status === 429 ? 429 : 502, {
         error: {
           message: outOfQuota
@@ -324,7 +326,6 @@ const handler = async (req, res) => {
             : upstream.status === 429
               ? 'The model is at capacity. Try again later.'
               : 'The model could not respond.',
-          detail: detail.slice(0, 500),
         },
       });
     }

@@ -101,6 +101,7 @@ Chat bodies must be JSON objects with non-empty `messages` containing text and a
 `model` must be a non-empty string, and `max_tokens` must be a positive integer.
 Responses carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`; over
 the limit gives 429 with `Retry-After`. Malformed requests are rejected before they are charged.
+Provider errors return a safe message rather than raw upstream diagnostics, which may contain private data.
 
 ## Test
 
