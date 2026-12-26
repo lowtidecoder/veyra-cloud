@@ -94,7 +94,11 @@ OpenAI-compatible. Send `messages` plus optional `focus` and `style`:
 Veyra AI); without it the request is a plain chat. `"stream": true` returns OpenAI-style
 server-sent events (`chat.completion.chunk`, then `data: [DONE]`).
 
-Rate limiting is per API key (per client address when the API is open), fixed-window.
+Rate limiting is per authenticated API key (per client address when the API is open), fixed-window.
+An arbitrary bearer header does not create a separate budget in open mode.
+Chat bodies must be JSON objects with non-empty `messages` containing text and a
+`system`, `user`, or `assistant` role. The optional `stream` flag must be boolean,
+`model` must be a non-empty string, and `max_tokens` must be a positive integer.
 Responses carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`; over
 the limit gives 429 with `Retry-After`. Malformed requests are rejected before they are charged.
 
