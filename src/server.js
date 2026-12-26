@@ -12,8 +12,21 @@ const API_KEYS = (process.env.VEYRA_API_KEYS || '')
 
 // Rate limits: per-key (or per-IP when the API is open) request counts over a window.
 // Limits are read from the environment so a deployment can tune them.
-const RATE_WINDOW_MS = Number(process.env.VEYRA_RATE_WINDOW_MS || 60_000);
-const RATE_MAX = Number(process.env.VEYRA_RATE_MAX || 30);
+function positiveLimit(name, fallback, max = Number.MAX_SAFE_INTEGER) {
+  const raw = process.env[name];
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!raw.length || /[^0-9]/.test(raw) || !Number.isSafeInteger(value) || value < 1 || value > max) {
+    throw new Error(name + ' must be a positive decimal integer no greater than ' + max + '.');
+  }
+  return value;
+}
+
+// Node timers cannot represent a longer interval without overflowing.
+const RATE_WINDOW_MS = positiveLimit('VEYRA_RATE_WINDOW_MS', 60_000, 2_147_483_647);
+const RATE_MAX = positiveLimit('VEYRA_RATE_MAX', 30);
+// A conversation is capped so one request cannot grow without bound.
+const BODY_LIMIT = positiveLimit('VEYRA_BODY_LIMIT', 512 * 1024);
 
 // The same code modes Veyra Code offers in the app. They are prompt templates, kept
 // deliberately thin: the model does the work, the mode just tells it how to respond.
@@ -122,9 +135,6 @@ function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
 }
-
-// A conversation is capped so one request cannot grow without bound.
-const BODY_LIMIT = Number(process.env.VEYRA_BODY_LIMIT || 512 * 1024);
 
 class BodyTooLarge extends Error {}
 

@@ -27,6 +27,8 @@ OPENAI_API_KEY=sk-... npm start
 | `VEYRA_HOST` | `127.0.0.1` | Listening address. A non-loopback bind requires bearer keys. |
 | `PORT` | `3000` | Listen port. |
 
+Set these three limit variables to positive decimal integers (omit them to use the defaults). The rate-window maximum is 2,147,483,647 milliseconds, the Node.js timer limit. Invalid, empty, fractional or overflowing settings refuse startup rather than silently disabling protection.
+
 Use a separate provider key and set spending limits before deployment. Keep the server
 on loopback behind an authenticated HTTPS reverse proxy unless your host requires a
 non-loopback bind. Never expose a plain HTTP port directly to the internet or send
