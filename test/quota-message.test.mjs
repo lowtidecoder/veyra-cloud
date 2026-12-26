@@ -16,31 +16,50 @@ const child = spawn(process.execPath, [serverPath], {
   stdio: 'ignore',
 });
 
-// The upstream answers 429 with an exhausted-balance body, the way OpenAI does.
+// Only fabricated provider responses are used; no real credentials or paid calls.
+let upstreamStatus = 429;
+let upstreamError = {
+  message: "You have no credits remaining. Add credits to continue using the API.",
+  type: "insufficient_quota",
+  code: "credit_balance_exhausted",
+};
 const upstream = createServer((req, res) => {
-  res.writeHead(429, { 'Content-Type': 'application/json' });
+  res.writeHead(upstreamStatus, { 'Content-Type': 'application/json' });
   res.end(
     JSON.stringify({
-      error: {
-        message: 'You have no credits remaining. Add credits to continue using the API.',
-        type: 'insufficient_quota',
-        code: 'credit_balance_exhausted',
-      },
+      error: upstreamError,
     }),
   );
 });
 
-test('an exhausted OpenAI balance is reported as such, not as capacity', async () => {
+test('provider failures retain safe classifications without exposing upstream details', async (t) => {
+  t.after(() => { upstream.close(); child.kill(); });
   await new Promise((r) => upstream.listen(9932, r));
   await new Promise((r) => setTimeout(r, 500));
-  const res = await fetch('http://localhost:9931/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-key' },
-    body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
+  async function request() {
+    const res = await fetch('http://localhost:9931/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-key' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] }),
+    });
+    return { status: res.status, body: await res.json() };
+  }
+
+  assert.deepEqual(await request(), {
+    status: 429,
+    body: { error: { message: 'The OpenAI key on this server has no credits left.' } },
   });
-  assert.equal(res.status, 429);
-  const body = await res.json();
-  assert.match(body.error.message, /no credits left/i);
-  upstream.close();
-  child.kill();
+
+  upstreamError = { message: 'Too many requests. Provider account: fabricated-account' };
+  assert.deepEqual(await request(), {
+    status: 429,
+    body: { error: { message: 'The model is at capacity. Try again later.' } },
+  });
+
+  upstreamStatus = 401;
+  upstreamError = { message: 'Incorrect API key provided: sk-proj-test' };
+  assert.deepEqual(await request(), {
+    status: 502,
+    body: { error: { message: 'The model could not respond.' } },
+  });
 });
